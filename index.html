@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>车辆管理系统</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif; background: #f0f2f5; min-height: 100vh; }
+.header { background: linear-gradient(135deg, #1a73e8, #1557b0); color: #fff; padding: 20px; text-align: center; position: relative; }
+.header .gear { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-size: 22px; cursor: pointer; background: rgba(255,255,255,0.2); width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.header h1 { font-size: 20px; margin-bottom: 4px; }
+.header p { font-size: 11px; opacity: 0.85; }
+.container { max-width: 600px; margin: 0 auto; padding: 16px; }
+
+.card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.card-header .plate { font-size: 20px; font-weight: bold; color: #1a73e8; background: #e8f0fe; padding: 4px 12px; border-radius: 6px; letter-spacing: 2px; }
+.card-header .vin { font-size: 12px; color: #999; }
+.item-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #f0f0f0; }
+.item-row:last-child { border-bottom: none; }
+.item-label { font-size: 14px; color: #333; }
+.item-date { font-size: 14px; font-weight: 500; }
+.item-date.expired { color: #e74c3c; }
+.item-date.warning { color: #f39c12; }
+.item-date.normal { color: #27ae60; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; margin-left: 6px; }
+.badge.expired { background: #fde8e8; color: #e74c3c; }
+.badge.warning { background: #fef3e2; color: #f39c12; }
+.badge.normal { background: #e6f7ee; color: #27ae60; }
+.card-actions { display: flex; gap: 8px; margin-top: 12px; }
+.btn { padding: 6px 16px; border: none; border-radius: 6px; cursor: pointer; font-size: 13px; transition: all 0.2s; }
+.btn-primary { background: #1a73e8; color: #fff; }
+.btn-primary:hover { background: #1557b0; }
+.btn-danger { background: #e74c3c; color: #fff; }
+.btn-danger:hover { background: #c0392b; }
+.btn-outline { background: #fff; color: #1a73e8; border: 1px solid #1a73e8; }
+.btn-outline:hover { background: #e8f0fe; }
+.btn-block { display: block; width: 100%; padding: 12px; font-size: 16px; }
+.btn-tiny { padding: 4px 10px; font-size: 11px; }
+
+.alert-box { background: #fff3cd; border: 1px solid #ffc107; border-radius: 8px; padding: 12px; margin-bottom: 12px; display: none; }
+.alert-box.show { display: block; }
+.alert-box h3 { font-size: 14px; color: #856404; margin-bottom: 6px; }
+.alert-box ul { list-style: none; font-size: 13px; color: #856404; }
+.alert-box li { padding: 2px 0; }
+.alert-box li::before { content: '⚠ '; }
+
+.modal-mask { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 100; justify-content: center; align-items: center; }
+.modal-mask.show { display: flex; }
+.modal { background: #fff; border-radius: 16px; padding: 24px; width: 90%; max-width: 440px; max-height: 85vh; overflow-y: auto; }
+.modal h2 { font-size: 18px; margin-bottom: 16px; color: #333; }
+.form-group { margin-bottom: 14px; }
+.form-group label { display: block; font-size: 13px; color: #666; margin-bottom: 4px; }
+.form-group input { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; outline: none; }
+.form-group input:focus { border-color: #1a73e8; }
+.form-group .hint { font-size: 11px; color: #999; margin-top: 4px; }
+.modal-footer { display: flex; gap: 10px; margin-top: 20px; justify-content: flex-end; }
+
+.empty { text-align: center; padding: 60px 20px; color: #999; }
+.empty .icon { font-size: 48px; margin-bottom: 12px; }
+.empty p { font-size: 14px; }
+
+.stats { display: flex; gap: 8px; margin-bottom: 16px; }
+.stat-item { flex: 1; background: #fff; border-radius: 10px; padding: 12px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.stat-num { font-size: 24px; font-weight: bold; }
+.stat-num.red { color: #e74c3c; }
+.stat-num.orange { color: #f39c12; }
+.stat-num.green { color: #27ae60; }
+.stat-label { font-size: 11px; color: #999; margin-top: 4px; }
+
+.insurance-types { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.insurance-tag { padding: 4px 10px; background: #f0f2f5; border-radius: 4px; font-size: 12px; cursor: pointer; transition: all 0.2s; }
+.insurance-tag.active { background: #e8f0fe; color: #1a73e8; border: 1px solid #1a73e8; }
+.add-insurance { display: flex; gap: 8px; margin-top: 8px; }
+.add-insurance input { flex: 1; padding: 6px 10px; border: 1px dashed #ddd; border-radius: 6px; font-size: 12px; outline: none; }
+.add-insurance .btn { font-size: 11px; padding: 6px 10px; white-space: nowrap; }
+
+.toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #333; color: #fff; padding: 10px 24px; border-radius: 8px; font-size: 14px; z-index: 200; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+.toast.show { opacity: 1; }
+.loading { text-align: center; padding: 40px; color: #999; }
+.spinner { display: inline-block; width: 30px; height: 30px; border: 3px solid #ddd; border-top-color: #1a73e8; border-radius: 50%; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.footer { text-align: center; padding: 20px; color: #bbb; font-size: 11px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <span class="gear" onclick="showSettings()" title="设置">⚙</span>
+  <h1>车辆管理系统</h1>
+  <p>保险/年检有效期管理 · 微信到期提醒</p>
+</div>
+
+<div class="container">
+  <div class="alert-box" id="alertBox">
+    <h3>即将到期 / 已过期</h3>
+    <ul id="alertList"></ul>
+  </div>
+
+  <div class="stats" id="statsBar"></div>
+  <div id="vehicleList"><div class="loading"><div class="spinner"></div><p>加载中...</p></div></div>
+
+  <button class="btn btn-primary btn-block" onclick="showVehicleModal()" style="margin-top: 8px;">+ 添加车辆</button>
+</div>
+
+<div class="footer">数据存储在 GitHub · 每天 9:00 自动检查 · 微信推送提醒</div>
+
+<div id="toast" class="toast"></div>
+
+<!-- 车辆编辑弹窗 -->
+<div class="modal-mask" id="vehicleModal">
+  <div class="modal">
+    <h2 id="modalTitle">添加车辆</h2>
+    <div class="form-group"><label>车牌号 *</label><input type="text" id="plateInput" placeholder="如：粤A12345" maxlength="10"></div>
+    <div class="form-group"><label>车架号</label><input type="text" id="vinInput" placeholder="车架号/VIN码" maxlength="17"></div>
+    <div class="form-group">
+      <label>保险/检测项目</label>
+      <div class="insurance-types" id="insuranceTypes"></div>
+      <div class="add-insurance">
+        <input type="text" id="newInsuranceName" placeholder="自定义项目名">
+        <button class="btn btn-outline" onclick="addInsuranceType()">+ 添加</button>
+      </div>
+    </div>
+    <div class="form-group" id="insuranceDates"></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="hideVehicleModal()">取消</button>
+      <button class="btn btn-primary" id="saveBtn" onclick="saveVehicle()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 设置弹窗 -->
+<div class="modal-mask" id="settingsModal">
+  <div class="modal">
+    <h2>连接 GitHub</h2>
+    <div class="form-group">
+      <label>GitHub 用户名</label>
+      <input type="text" id="ghOwner" placeholder="你的 GitHub 用户名">
+    </div>
+    <div class="form-group">
+      <label>仓库名</label>
+      <input type="text" id="ghRepo" placeholder="仓库名称">
+    </div>
+    <div class="form-group">
+      <label>GitHub Token (Personal Access Token)</label>
+      <input type="password" id="ghToken" placeholder="ghp_xxxxxxxxxxxx">
+      <div class="hint">需要 repo 权限。在 GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens 创建</div>
+    </div>
+    <div class="form-group" style="background:#f0f8ff;border-radius:8px;padding:10px;font-size:12px;color:#555;line-height:1.6;">
+      <b>Token 创建步骤：</b><br>
+      1. 打开 <a href="https://github.com/settings/tokens?type=beta" target="_blank">github.com/settings/tokens</a><br>
+      2. 点 Generate new token → 选你的仓库<br>
+      3. Repository permissions → Contents → Read and write<br>
+      4. 生成后复制到此处
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="hideSettings()">取消</button>
+      <button class="btn btn-primary" onclick="saveSettings()">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var defaultInsuranceTypes = ['交强险', '商业险', '年检', '车船税'];
+var selectedInsuranceTypes = [];
+var editingIdx = null;
+var allVehicles = [];
+var dataSha = null;
+
+// ==================== 本地存储 ====================
+function ls(k, v) {
+  if (v === undefined) return localStorage.getItem(k);
+  localStorage.setItem(k, v);
+}
+
+// ==================== Toast ====================
+function toast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show';
+  setTimeout(function() { t.className = 'toast'; }, 2500);
+}
+
+// ==================== GitHub API ====================
+function getApiBase() {
+  var owner = ls('gh_owner'), repo = ls('gh_repo');
+  if (!owner || !repo) return null;
+  return 'https://api.github.com/repos/' + owner + '/' + repo + '/contents/data/vehicles.json';
+}
+
+function ghHeaders() {
+  var token = ls('gh_token');
+  return {
+    'Authorization': 'Bearer ' + token,
+    'Accept': 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28'
+  };
+}
+
+function b64Encode(str) {
+  return btoa(unescape(encodeURIComponent(str)));
+}
+
+function b64Decode(str) {
+  return decodeURIComponent(escape(atob(str)));
+}
+
+async function loadFromGitHub() {
+  var url = getApiBase();
+  if (!url) return null;
+  var resp = await fetch(url, { headers: ghHeaders() });
+  if (resp.status === 404) return []; // 文件不存在
+  if (!resp.ok) throw new Error('HTTP ' + resp.status + ': ' + (await resp.text()));
+  var data = await resp.json();
+  dataSha = data.sha;
+  return JSON.parse(b64Decode(data.content));
+}
+
+async function saveToGitHub(vehicles) {
+  var url = getApiBase();
+  if (!url) throw new Error('未配置 GitHub');
+  var body = {
+    message: 'Update vehicles data',
+    content: b64Encode(JSON.stringify(vehicles, null, 2))
+  };
+  if (dataSha) body.sha = dataSha;
+
+  var resp = await fetch(url, {
+    method: 'PUT',
+    headers: ghHeaders(),
+    body: JSON.stringify(body)
+  });
+  if (!resp.ok) throw new Error('保存失败 HTTP ' + resp.status);
+  var data = await resp.json();
+  dataSha = data.content.sha;
+}
+
+// ==================== 状态判断 ====================
+function getStatus(dateStr) {
+  if (!dateStr) return { status: 'normal', label: '', days: 9999 };
+  var target = new Date(dateStr);
+  var today = new Date();
+  today.setHours(0, 0, 0, 0);
+  target.setHours(0, 0, 0, 0);
+  var diff = Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+  if (diff < 0) return { status: 'expired', label: '已过期' + Math.abs(diff) + '天', days: diff };
+  if (diff <= 30) return { status: 'warning', label: '还剩' + diff + '天', days: diff };
+  return { status: 'normal', label: '还剩' + diff + '天', days: diff };
+}
+
+// ==================== 渲染 ====================
+function render() {
+  var listEl = document.getElementById('vehicleList');
+  var expiredCount = 0, warningCount = 0, normalCount = 0, expiring = [];
+
+  allVehicles.forEach(function(v) {
+    (v.insurances || []).forEach(function(ins) {
+      var s = getStatus(ins.date);
+      if (s.status === 'expired') { expiredCount++; expiring.push(v.plate + ' - ' + ins.name + ' ' + s.label); }
+      else if (s.status === 'warning') { warningCount++; expiring.push(v.plate + ' - ' + ins.name + ' ' + s.label); }
+      else normalCount++;
+    });
+  });
+
+  if (allVehicles.length === 0) {
+    listEl.innerHTML = '<div class="empty"><div class="icon">🚗</div><p>暂无车辆，点击下方按钮添加</p></div>';
+  } else {
+    listEl.innerHTML = allVehicles.map(function(v, i) {
+      var h = (v.insurances || []).map(function(ins) {
+        var s = getStatus(ins.date);
+        return '<div class="item-row"><span class="item-label">' + ins.name + '</span><span>' +
+          '<span class="item-date ' + s.status + '">' + (ins.date || '未设置') + '</span>' +
+          '<span class="badge ' + s.status + '">' + s.label + '</span></span></div>';
+      }).join('');
+      return '<div class="card"><div class="card-header"><div><span class="plate">' + v.plate + '</span></div>' +
+        '<span class="vin">VIN: ' + (v.vin || '未填写') + '</span></div>' + h +
+        '<div class="card-actions">' +
+        '<button class="btn btn-outline" onclick="editVehicle(' + i + ')">编辑</button>' +
+        '<button class="btn btn-danger" onclick="deleteVehicle(' + i + ')">删除</button></div></div>';
+    }).join('');
+  }
+
+  document.getElementById('statsBar').innerHTML =
+    '<div class="stat-item"><div class="stat-num red">' + expiredCount + '</div><div class="stat-label">已过期</div></div>' +
+    '<div class="stat-item"><div class="stat-num orange">' + warningCount + '</div><div class="stat-label">临期30天</div></div>' +
+    '<div class="stat-item"><div class="stat-num green">' + normalCount + '</div><div class="stat-label">正常</div></div>';
+
+  var ab = document.getElementById('alertBox'), al = document.getElementById('alertList');
+  if (expiring.length) {
+    ab.className = 'alert-box show';
+    al.innerHTML = expiring.map(function(e) { return '<li>' + e + '</li>'; }).join('');
+  } else { ab.className = 'alert-box'; }
+}
+
+// ==================== 车辆操作 ====================
+async function deleteVehicle(i) {
+  if (!confirm('确定删除？')) return;
+  allVehicles.splice(i, 1);
+  try { await saveToGitHub(allVehicles); render(); toast('已删除'); }
+  catch(e) { toast('删除失败: ' + e.message); await reload(); }
+}
+
+function editVehicle(i) {
+  var v = allVehicles[i];
+  editingIdx = i;
+  document.getElementById('modalTitle').innerText = '编辑车辆';
+  document.getElementById('plateInput').value = v.plate;
+  document.getElementById('vinInput').value = v.vin || '';
+  selectedInsuranceTypes = (v.insurances || []).map(function(x) { return x.name; });
+  document.getElementById('saveBtn').innerText = '更新';
+  renderInsuranceForm();
+  showVehicleModal();
+}
+
+async function saveVehicle() {
+  var plate = document.getElementById('plateInput').value.trim();
+  if (!plate) { toast('请输入车牌号'); return; }
+  var insurances = [];
+  selectedInsuranceTypes.forEach(function(name) {
+    var inp = document.getElementById('ins_date_' + name);
+    if (inp) insurances.push({ name: name, date: inp.value });
+  });
+  var vehicle = { plate: plate, vin: document.getElementById('vinInput').value.trim(), insurances: insurances };
+
+  if (editingIdx !== null) allVehicles[editingIdx] = vehicle;
+  else allVehicles.push(vehicle);
+
+  try { await saveToGitHub(allVehicles); hideVehicleModal(); render(); toast('已保存'); }
+  catch(e) { toast('保存失败: ' + e.message); await reload(); }
+}
+
+// ==================== 弹窗 ====================
+function showVehicleModal() {
+  editingIdx = null;
+  document.getElementById('modalTitle').innerText = '添加车辆';
+  document.getElementById('plateInput').value = '';
+  document.getElementById('vinInput').value = '';
+  selectedInsuranceTypes = defaultInsuranceTypes.slice();
+  document.getElementById('saveBtn').innerText = '保存';
+  renderInsuranceForm();
+  document.getElementById('vehicleModal').className = 'modal-mask show';
+}
+
+function hideVehicleModal() {
+  document.getElementById('vehicleModal').className = 'modal-mask';
+  editingIdx = null;
+}
+
+function addInsuranceType() {
+  var inp = document.getElementById('newInsuranceName');
+  var name = inp.value.trim();
+  if (!name) return;
+  if (selectedInsuranceTypes.indexOf(name) !== -1) { toast('已存在'); return; }
+  selectedInsuranceTypes.push(name);
+  inp.value = '';
+  renderInsuranceForm();
+}
+
+function renderInsuranceForm() {
+  document.getElementById('insuranceTypes').innerHTML = selectedInsuranceTypes.map(function(t) {
+    return '<span class="insurance-tag active" onclick="removeInsuranceType(\'' + t + '\')">' + t + ' ×</span>';
+  }).join('');
+
+  var existing = {};
+  if (editingIdx !== null && allVehicles[editingIdx] && allVehicles[editingIdx].insurances) {
+    allVehicles[editingIdx].insurances.forEach(function(i) { existing[i.name] = i.date; });
+  }
+  document.getElementById('insuranceDates').innerHTML = selectedInsuranceTypes.map(function(name) {
+    return '<label style="display:block;font-size:13px;color:#666;margin-top:8px;">' + name + ' 有效期</label>' +
+      '<input type="date" id="ins_date_' + name + '" value="' + (existing[name] || '') + '" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;font-size:14px;">';
+  }).join('');
+}
+
+function removeInsuranceType(name) {
+  selectedInsuranceTypes = selectedInsuranceTypes.filter(function(t) { return t !== name; });
+  renderInsuranceForm();
+}
+
+// ==================== 设置弹窗 ====================
+function showSettings() {
+  document.getElementById('ghOwner').value = ls('gh_owner') || '';
+  document.getElementById('ghRepo').value = ls('gh_repo') || '';
+  document.getElementById('ghToken').value = '';
+  document.getElementById('settingsModal').className = 'modal-mask show';
+}
+
+function hideSettings() { document.getElementById('settingsModal').className = 'modal-mask'; }
+
+function saveSettings() {
+  var owner = document.getElementById('ghOwner').value.trim();
+  var repo = document.getElementById('ghRepo').value.trim();
+  var token = document.getElementById('ghToken').value.trim();
+  if (!owner || !repo || !token) { toast('请填写完整'); return; }
+  ls('gh_owner', owner);
+  ls('gh_repo', repo);
+  ls('gh_token', token);
+  hideSettings();
+  toast('设置已保存');
+  reload();
+}
+
+// ==================== 加载 ====================
+async function reload() {
+  document.getElementById('vehicleList').innerHTML = '<div class="loading"><div class="spinner"></div><p>加载中...</p></div>';
+  try {
+    allVehicles = await loadFromGitHub();
+    if (allVehicles === null) {
+      document.getElementById('vehicleList').innerHTML = '<div class="empty"><div class="icon">⚙</div><p>请先点击右上角齿轮图标<br>配置 GitHub 连接</p></div>';
+    } else {
+      render();
+    }
+  } catch(e) {
+    document.getElementById('vehicleList').innerHTML = '<div class="empty"><div class="icon">❌</div><p>加载失败<br>' + e.message + '</p></div>';
+  }
+}
+
+// ==================== 初始化 ====================
+document.getElementById('vehicleModal').addEventListener('click', function(e) { if (e.target === this) hideVehicleModal(); });
+document.getElementById('settingsModal').addEventListener('click', function(e) { if (e.target === this) hideSettings(); });
+
+reload();
+</script>
+</body>
+</html>
