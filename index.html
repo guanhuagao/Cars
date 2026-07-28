@@ -82,11 +82,36 @@ body { font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif; background: #f
 .spinner { display: inline-block; width: 30px; height: 30px; border: 3px solid #ddd; border-top-color: #1a73e8; border-radius: 50%; animation: spin 0.8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .footer { text-align: center; padding: 20px; color: #bbb; font-size: 11px; }
+.login-wrap { display: flex; justify-content: center; align-items: center; min-height: 100vh; background: #f0f2f5; }
+.login-card { background: #fff; border-radius: 16px; padding: 40px 30px; width: 90%; max-width: 380px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); text-align: center; }
+.login-card h2 { font-size: 22px; color: #1a73e8; margin-bottom: 6px; }
+.login-card .sub { font-size: 13px; color: #999; margin-bottom: 24px; }
+.login-card input { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 15px; outline: none; margin-bottom: 12px; }
+.login-card input:focus { border-color: #1a73e8; }
+.login-err { color: #e74c3c; font-size: 13px; margin-bottom: 12px; display: none; }
+.logout-btn { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); font-size: 13px; cursor: pointer; color: rgba(255,255,255,0.8); }
+.logout-btn:hover { color: #fff; }
+#app { display: none; }
 </style>
 </head>
 <body>
 
+<!-- 登录页 -->
+<div class="login-wrap" id="loginPage">
+  <div class="login-card">
+    <h2>车辆管理系统</h2>
+    <p class="sub">请输入管理员账号登录</p>
+    <input type="text" id="loginUser" placeholder="用户名" autocomplete="username">
+    <input type="password" id="loginPass" placeholder="密码" autocomplete="current-password">
+    <p class="login-err" id="loginErr">账号或密码错误</p>
+    <button class="btn btn-primary btn-block" onclick="doLogin()">登 录</button>
+  </div>
+</div>
+
+<!-- 主应用 -->
+<div id="app">
 <div class="header">
+  <span class="logout-btn" onclick="doLogout()">退出</span>
   <span class="gear" onclick="showSettings()" title="设置">⚙</span>
   <h1>车辆管理系统</h1>
   <p>保险/年检有效期管理 · 微信到期提醒</p>
@@ -101,10 +126,12 @@ body { font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif; background: #f
   <div class="stats" id="statsBar"></div>
   <div id="vehicleList"><div class="loading"><div class="spinner"></div><p>加载中...</p></div></div>
 
-  <button class="btn btn-primary btn-block" onclick="showVehicleModal()" style="margin-top: 8px;">+ 添加车辆</button>
+    <button class="btn btn-primary btn-block" onclick="addNewVehicle()" style="margin-top: 8px;">+ 添加车辆</button>
 </div>
 
 <div class="footer">数据存储在 GitHub · 每天 9:00 自动检查 · 微信推送提醒</div>
+
+</div><!-- #app end -->
 
 <div id="toast" class="toast"></div>
 
@@ -162,7 +189,7 @@ body { font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif; background: #f
 </div>
 
 <script>
-var defaultInsuranceTypes = ['交强险', '商业险', '年检', '车船税'];
+var defaultInsuranceTypes = ['交强险', '商业险', '年检'];
 var selectedInsuranceTypes = [];
 var editingIdx = null;
 var allVehicles = [];
@@ -310,7 +337,7 @@ function editVehicle(i) {
   selectedInsuranceTypes = (v.insurances || []).map(function(x) { return x.name; });
   document.getElementById('saveBtn').innerText = '更新';
   renderInsuranceForm();
-  showVehicleModal();
+  showModal();
 }
 
 async function saveVehicle() {
@@ -331,7 +358,11 @@ async function saveVehicle() {
 }
 
 // ==================== 弹窗 ====================
-function showVehicleModal() {
+function showModal() {
+  document.getElementById('vehicleModal').className = 'modal-mask show';
+}
+
+function addNewVehicle() {
   editingIdx = null;
   document.getElementById('modalTitle').innerText = '添加车辆';
   document.getElementById('plateInput').value = '';
@@ -339,7 +370,7 @@ function showVehicleModal() {
   selectedInsuranceTypes = defaultInsuranceTypes.slice();
   document.getElementById('saveBtn').innerText = '保存';
   renderInsuranceForm();
-  document.getElementById('vehicleModal').className = 'modal-mask show';
+  showModal();
 }
 
 function hideVehicleModal() {
@@ -415,11 +446,38 @@ async function reload() {
   }
 }
 
+// ==================== 登录 ====================
+function doLogin() {
+  var u = document.getElementById('loginUser').value.trim();
+  var p = document.getElementById('loginPass').value;
+  if (u === 'guanhuagao' && p === 'ggh369') {
+    ls('logged_in', '1');
+    document.getElementById('loginPage').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    reload();
+  } else {
+    document.getElementById('loginErr').style.display = 'block';
+  }
+}
+
+function doLogout() {
+  ls('logged_in', '');
+  location.reload();
+}
+
 // ==================== 初始化 ====================
 document.getElementById('vehicleModal').addEventListener('click', function(e) { if (e.target === this) hideVehicleModal(); });
 document.getElementById('settingsModal').addEventListener('click', function(e) { if (e.target === this) hideSettings(); });
 
-reload();
+document.getElementById('loginPass').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') doLogin();
+});
+
+if (ls('logged_in') === '1') {
+  document.getElementById('loginPage').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  reload();
+}
 </script>
 </body>
 </html>
